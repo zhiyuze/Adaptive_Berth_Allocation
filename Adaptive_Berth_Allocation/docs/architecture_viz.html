@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Berth Allocation - Model Architecture</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --node-radius: 15px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            padding: 1.5rem;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--text-secondary);
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-btn:hover,
+        .nav-btn.active {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            color: white;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+
+        /* Main Content Area */
+        main {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .view-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        .view-container.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* SVG Styles */
+        svg {
+            width: 100%;
+            height: 100%;
+            max-width: 1200px;
+            max-height: 800px;
+        }
+
+        /* Neural Network Styles */
+        .nn-node {
+            fill: var(--card-bg);
+            stroke: var(--accent-cyan);
+            stroke-width: 2;
+            transition: all 0.3s ease;
+        }
+
+        .nn-node.input {
+            stroke: var(--accent-cyan);
+        }
+
+        .nn-node.hidden {
+            stroke: var(--accent-purple);
+        }
+
+        .nn-node.output {
+            stroke: var(--accent-green);
+        }
+
+        .nn-connection {
+            stroke: var(--text-secondary);
+            stroke-width: 1;
+            opacity: 0.2;
+        }
+
+        .nn-pulse {
+            stroke: var(--accent-cyan);
+            stroke-width: 2;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 4px var(--accent-cyan));
+        }
+
+        .node-label {
+            fill: var(--text-primary);
+            font-size: 12px;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+        }
+
+        .layer-label {
+            fill: var(--text-secondary);
+            font-size: 14px;
+            text-anchor: middle;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Crossformer Grid Styles */
+        .grid-cell {
+            fill: var(--card-bg);
+            stroke: var(--text-secondary);
+            stroke-width: 1;
+            transition: all 0.3s ease;
+        }
+
+        .grid-cell.active-time {
+            fill: rgba(139, 92, 246, 0.3);
+            stroke: var(--accent-purple);
+        }
+
+        .grid-cell.active-dim {
+            fill: rgba(16, 185, 129, 0.3);
+            stroke: var(--accent-green);
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <button class="nav-btn active" onclick="switchView('network')">Neural Network Graph</button>
+        <button class="nav-btn" onclick="switchView('crossformer')">Crossformer Mechanism</button>
+    </nav>
+
+    <main>
+        <!-- VIEW 1: NEURAL NETWORK GRAPH -->
+        <div id="view-network" class="view-container active">
+            <svg viewBox="0 0 1000 600" id="nn-svg">
+                <!-- Layer Labels -->
+                <text x="100" y="50" class="layer-label">Input Features (7)</text>
+                <text x="500" y="50" class="layer-label">Crossformer Encoder Layers (3)</text>
+                <text x="900" y="50" class="layer-label">Probabilistic Output</text>
+
+                <!-- Connections Group -->
+                <g id="connections"></g>
+
+                <!-- Nodes Group -->
+                <g id="nodes"></g>
+            </svg>
+        </div>
+
+        <!-- VIEW 2: CROSSFORMER DETAIL -->
+        <div id="view-crossformer" class="view-container">
+            <svg viewBox="0 0 800 500" id="crossformer-svg">
+                <text x="400" y="30" class="layer-label" style="fill: var(--text-primary);">Two-Stage Attention
+                    Mechanism</text>
+                <g id="input-grid" transform="translate(100, 100)"></g>
+                <text x="50" y="200" class="node-label" transform="rotate(-90, 50, 200)"
+                    style="font-size: 14px;">Dimensions (Features)</text>
+                <text x="300" y="450" class="node-label" style="font-size: 14px;">Time Segments</text>
+
+                <g transform="translate(550, 100)">
+                    <rect width="220" height="300" fill="rgba(30,41,59,0.5)" rx="10" />
+                    <text x="110" y="30" class="node-label" style="fill: var(--accent-cyan); font-size: 14px;">Current
+                        Stage:</text>
+                    <text x="110" y="60" class="node-label" id="stage-text"
+                        style="font-size: 16px; font-weight: bold;">Idle</text>
+                    <text x="110" y="100" class="node-label" id="stage-desc"
+                        style="fill: var(--text-secondary);">Waiting for animation...</text>
+                </g>
+            </svg>
+        </div>
+    </main>
+
+    <script>
+        // === NEURAL NETWORK LOGIC ===
+        const nnSvg = document.getElementById('nn-svg');
+        const nodesGroup = document.getElementById('nodes');
+        const connectionsGroup = document.getElementById('connections');
+
+        const inputFeatures = ['Lat', 'Lon', 'SOG', 'COG', 'Head', 'MMSI', 'Time'];
+        const hiddenLayers = 3;
+        const hiddenNodesPerLayer = 6; // Visual representation
+        const outputNodes = ['μ (Mean)', 'σ² (Var)'];
+
+        const layers = [];
+
+        function createNN() {
+            // 1. Define Coordinates
+            const startX = 100;
+            const endX = 900;
+            const width = endX - startX;
+            const layerSpacing = width / (hiddenLayers + 1);
+
+            // Input Layer
+            const inputLayer = [];
+            const inputSpacing = 500 / inputFeatures.length;
+            inputFeatures.forEach((name, i) => {
+                inputLayer.push({ x: startX, y: 100 + i * inputSpacing, type: 'input', label: name });
+            });
+            layers.push(inputLayer);
+
+            // Hidden Layers
+            for (let l = 0; l < hiddenLayers; l++) {
+                const layer = [];
+                const spacing = 400 / hiddenNodesPerLayer;
+                for (let i = 0; i < hiddenNodesPerLayer; i++) {
+                    layer.push({
+                        x: startX + (l + 1) * layerSpacing,
+                        y: 150 + i * spacing,
+                        type: 'hidden',
+                        label: ''
+                    });
+                }
+                layers.push(layer);
+            }
+
+            // Output Layer
+            const outputLayer = [];
+            const outputSpacing = 200;
+            outputNodes.forEach((name, i) => {
+                outputLayer.push({
+                    x: endX,
+                    y: 250 + i * outputSpacing,
+                    type: 'output',
+                    label: name
+                });
+            });
+            layers.push(outputLayer);
+
+            // 2. Draw Connections (Static)
+            for (let l = 0; l < layers.length - 1; l++) {
+                const currentLayer = layers[l];
+                const nextLayer = layers[l + 1];
+
+                currentLayer.forEach(src => {
+                    nextLayer.forEach(dst => {
+                        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                        line.setAttribute("x1", src.x);
+                        line.setAttribute("y1", src.y);
+                        line.setAttribute("x2", dst.x);
+                        line.setAttribute("y2", dst.y);
+                        line.setAttribute("class", "nn-connection");
+                        connectionsGroup.appendChild(line);
+                    });
+                });
+            }
+
+            // 3. Draw Nodes
+            layers.flat().forEach(node => {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", node.x);
+                circle.setAttribute("cy", node.y);
+                circle.setAttribute("r", 20);
+                circle.setAttribute("class", `nn-node ${node.type}`);
+
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", node.x);
+                text.setAttribute("y", node.y);
+                text.setAttribute("class", "node-label");
+                text.textContent = node.label;
+
+                g.appendChild(circle);
+                g.appendChild(text);
+                nodesGroup.appendChild(g);
+            });
+        }
+
+        function animatePulse() {
+            // Create a pulse that travels through the network
+            const pulse = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            pulse.setAttribute("r", 4);
+            pulse.setAttribute("fill", "var(--accent-cyan)");
+            pulse.setAttribute("filter", "drop-shadow(0 0 5px var(--accent-cyan))");
+            connectionsGroup.appendChild(pulse);
+
+            // Random path
+            let pathD = "";
+            let currentIdx = Math.floor(Math.random() * layers[0].length);
+            let startNode = layers[0][currentIdx];
+            pathD += `M${startNode.x},${startNode.y} `;
+
+            for (let l = 1; l < layers.length; l++) {
+                const nextLayer = layers[l];
+                const nextIdx = Math.floor(Math.random() * nextLayer.length);
+                const nextNode = nextLayer[nextIdx];
+                pathD += `L${nextNode.x},${nextNode.y} `;
+            }
+
+            const animate = document.createElementNS("http://www.w3.org/2000/svg", "animateMotion");
+            animate.setAttribute("dur", "1.5s");
+            animate.setAttribute("repeatCount", "1"); // Run once then remove
+            animate.setAttribute("path", pathD);
+            animate.onend = () => { pulse.remove(); }; // Cleanup
+
+            pulse.appendChild(animate);
+            animate.beginElement();
+        }
+
+        createNN();
+        setInterval(animatePulse, 300); // Launch a pulse every 300ms
+
+        // === CROSSFORMER LOGIC (Reused) ===
+        const gridGroup = document.getElementById('input-grid');
+        const stageText = document.getElementById('stage-text');
+        const stageDesc = document.getElementById('stage-desc');
+        let animationInterval;
+        const rows = 7; const cols = 12; const cellSize = 25; const gap = 5;
+
+        function drawGrid() {
+            gridGroup.innerHTML = '';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                    rect.setAttribute("x", c * (cellSize + gap));
+                    rect.setAttribute("y", r * (cellSize + gap));
+                    rect.setAttribute("width", cellSize);
+                    rect.setAttribute("height", cellSize);
+                    rect.setAttribute("class", "grid-cell");
+                    rect.setAttribute("id", `cell-${r}-${c}`);
+                    gridGroup.appendChild(rect);
+                }
+            }
+        }
+        drawGrid();
+
+        function startCrossformerAnimation() {
+            stopCrossformerAnimation();
+            let step = 0;
+            animationInterval = setInterval(() => {
+                document.querySelectorAll('.grid-cell').forEach(c => {
+                    c.classList.remove('active-time');
+                    c.classList.remove('active-dim');
+                });
+                if (step % 2 === 0) {
+                    stageText.textContent = "Cross-Time Stage";
+                    stageText.style.fill = "var(--accent-purple)";
+                    stageDesc.textContent = "Attention across TIME for each dimension.";
+                    const row = (step / 2) % rows;
+                    for (let c = 0; c < cols; c++) { document.getElementById(`cell-${row}-${c}`).classList.add('active-time'); }
+                } else {
+                    stageText.textContent = "Cross-Dimension Stage";
+                    stageText.style.fill = "var(--accent-green)";
+                    stageDesc.textContent = "Attention across FEATURES at each time step.";
+                    const col = ((step - 1) / 2) % cols;
+                    for (let r = 0; r < rows; r++) { document.getElementById(`cell-${r}-${col}`).classList.add('active-dim'); }
+                }
+                step++;
+            }, 1000);
+        }
+        function stopCrossformerAnimation() { clearInterval(animationInterval); }
+
+        // === VIEW SWITCHING ===
+        function switchView(viewName) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.view-container').forEach(view => view.classList.remove('active'));
+            document.getElementById('view-' + viewName).classList.add('active');
+
+            if (viewName === 'crossformer') { startCrossformerAnimation(); }
+            else { stopCrossformerAnimation(); }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Architecture - Crossformer + SAC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+
+        .architecture {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 2rem;
+            margin-top: 2rem;
+            position: relative;
+        }
+
+        .module {
+            flex: 1;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .module-title {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            text-align: center;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .layer {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 0.8rem 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .layer:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .layer-name {
+            font-weight: 600;
+            color: #3498db;
+            margin-bottom: 0.3rem;
+        }
+
+        .layer-detail {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        /* Data Flow Arrows */
+        .arrow {
+            position: absolute;
+            height: 3px;
+            background: linear-gradient(90deg, #3498db, #e74c3c);
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: -10px;
+            top: -5px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid #e74c3c;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+
+        .arrow-1 {
+            width: 2rem;
+            left: calc(33.33% - 1rem);
+        }
+
+        .arrow-2 {
+            width: 2rem;
+            left: calc(66.66% - 1rem);
+        }
+
+        /* Animated Data Particles */
+        @keyframes flow {
+            0% {
+                left: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                left: 100%;
+                opacity: 0;
+            }
+        }
+
+        .data-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #f39c12;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: flow 3s infinite;
+            box-shadow: 0 0 10px #f39c12;
+        }
+
+        .arrow-1 .data-particle {
+            animation-delay: 0s;
+        }
+
+        .arrow-2 .data-particle {
+            animation-delay: 1.5s;
+        }
+
+        /* Legend */
+        .legend {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #ecf0f1;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+        }
+
+        .input-data {
+            background: #3498db;
+        }
+
+        .processing {
+            background: #9b59b6;
+        }
+
+        .output-data {
+            background: #e74c3c;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .architecture {
+                flex-direction: column;
+            }
+
+            .arrow {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🧠 Network Architecture: Crossformer → SAC Agent → Benders Optimizer</h1>
+
+        <div class="architecture">
+            <!-- Module 1: Crossformer (Perception) -->
+            <div class="module">
+                <div class="module-title">1️⃣ Perception Module<br>(Crossformer)</div>
+
+                <div class="layer">
+                    <div class="layer-name">📥 Input Layer</div>
+                    <div class="layer-detail">AIS Sequence [96, 7]<br>MMSI Embedding</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🔄 DSW Embedding</div>
+                    <div class="layer-detail">Dimension-Segment-Wise<br>Cross-Dimension + Cross-Time</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🎯 TSA Encoder</div>
+                    <div class="layer-detail">Two-Stage Attention<br>Temporal Dependencies</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🧮 HED Decoder</div>
+                    <div class="layer-detail">Hierarchical Encoder-Decoder<br>Seq-to-Scalar</div>
+                </div>
+
+                <div class="layer" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                    <div class="layer-name">📤 Output</div>
+                    <div class="layer-detail"><b>μ</b> (Arrival Mean)<br><b>σ²</b> (Variance)</div>
+                </div>
+            </div>
+
+            <!-- Arrow 1 -->
+            <div class="arrow arrow-1">
+                <div class="data-particle"></div>
+            </div>
+
+            <!-- Module 2: State Fusion & SAC -->
+            <div class="module">
+                <div class="module-title">2️⃣ Decision Module<br>(SAC Agent)</div>
+
+                <div class="layer">
+                    <div class="layer-name">🔗 State Fusion</div>
+                    <div class="layer-detail">Avg(σ²), Max(σ²)<br>Queue Load, Berth Status</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">📊 State Vector S</div>
+                    <div class="layer-detail">[Dim = 8]<br>Uncertainty + Environment</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🎭 Actor Network</div>
+                    <div class="layer-detail">MLP Policy (256-256)<br>Continuous Action Space</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🎲 Action Sampling</div>
+                    <div class="layer-detail">Gaussian Policy<br>Entropy Regularization</div>
+                </div>
+
+                <div class="layer" style="background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);">
+                    <div class="layer-name">📤 Action A</div>
+                    <div class="layer-detail"><b>α</b> (Cost Weight)<br><b>ρ</b> (Robustness Budget)</div>
+                </div>
+            </div>
+
+            <!-- Arrow 2 -->
+            <div class="arrow arrow-2">
+                <div class="data-particle"></div>
+            </div>
+
+            <!-- Module 3: Benders Optimizer -->
+            <div class="module">
+                <div class="module-title">3️⃣ Optimization Loop<br>(Benders DRO)</div>
+
+                <div class="layer">
+                    <div class="layer-name">🎲 Scenario Generation</div>
+                    <div class="layer-detail">Monte Carlo Sampling<br>Wasserstein Distance</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">🔧 Master Problem</div>
+                    <div class="layer-detail">Berth Assignment (x)<br>α·BaseCost + (1-α)·θ</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">⚙️ Subproblem (DRO)</div>
+                    <div class="layer-detail">FCFS Cascading Delay<br>Max E[Cost] s.t. W(p,p₀)≤ρ</div>
+                </div>
+
+                <div class="layer">
+                    <div class="layer-name">✂️ Benders Cut</div>
+                    <div class="layer-detail">Combinatorial Cut<br>θ ≥ Q(x*) - M·Σ(1-x)</div>
+                </div>
+
+                <div class="layer" style="background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%); color: white;">
+                    <div class="layer-name" style="color: white;">🎯 Final Output</div>
+                    <div class="layer-detail" style="color: #dfe6e9;"><b>f*</b> (Min Total Cost)<br><b>Reward R =
+                            -f*</b></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Loop Indicator -->
+        <div
+            style="text-align: center; margin-top: 2rem; padding: 1rem; background: #ffe5e5; border-radius: 10px; border: 2px dashed #e74c3c;">
+            <strong style="color: #e74c3c;">🔄 RL Feedback Loop:</strong>
+            <span style="color: #2c3e50;">Reward R flows back to SAC Actor for policy gradient update (Q-Loss
+                minimization)</span>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-box input-data"></div>
+                <span>Input Data</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box processing"></div>
+                <span>Processing Layer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-box output-data"></div>
+                <span>Output/Decision</span>
+            </div>
+            <div class="legend-item">
+                <div style="width: 20px; height: 3px; background: linear-gradient(90deg, #3498db, #e74c3c);"></div>
+                <span>Data Flow</span>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

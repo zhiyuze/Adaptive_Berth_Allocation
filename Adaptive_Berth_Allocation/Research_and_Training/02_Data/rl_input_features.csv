@@ -1,0 +1,2 @@
+# Placeholder for RL input features
+timestamp,anchorage_id,load,queue_size,avg_uncertainty,max_uncertainty,reward

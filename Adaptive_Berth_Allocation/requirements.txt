@@ -1,0 +1,10 @@
+# Project Dependencies
+numpy
+pandas
+torch
+stable-baselines3
+gymnasium
+streamlit
+matplotlib
+scipy
+shapely

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Berth Allocation - Project Dashboard</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --bg: #f5f6fa;
+            --text: #2d3436;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        .header p {
+            margin-top: 0.5rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-align: center;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .card h2 {
+            color: var(--primary);
+            margin: 0.5rem 0;
+        }
+
+        .card p {
+            color: #636e72;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.8rem 1.5rem;
+            background-color: var(--secondary);
+            color: white;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 1rem;
+            margin-top: 2rem;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .status-label {
+            font-size: 0.8rem;
+            color: #b2bec3;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>🚢 Adaptive Berth Allocation</h1>
+        <p>Project Navigation & Control Center</p>
+    </div>
+
+    <div class="container">
+        <!-- Card 1: Network Architecture -->
+        <a href="docs/network_architecture.html" class="card" target="_blank">
+            <span class="icon">🧠</span>
+            <h2>Network Architecture</h2>
+            <p>Detailed visualization of Crossformer → SAC → Benders with animated data flow.</p>
+            <span class="btn">View Network</span>
+        </a>
+
+        <!-- Card 2: System Architecture -->
+        <a href="docs/architecture_viz.html" class="card" target="_blank">
+            <span class="icon">🗺️</span>
+            <h2>System Overview</h2>
+            <p>High-level interactive visualization of the complete system architecture.</p>
+            <span class="btn">Open Visualization</span>
+        </a>
+
+        <!-- Card 3: Project Folder -->
+        <a href="Research_and_Training/" class="card" target="_blank">
+            <span class="icon">📂</span>
+            <h2>Project Files</h2>
+            <p>Browse the source code, scripts, and data directories directly.</p>
+            <span class="btn">Open Folder</span>
+        </a>
+
+        <!-- Card 4: Streamlit App Info -->
+        <div class="card" onclick="alert('Run: streamlit run Research_and_Training/07_Visualization_App_Dev/Home.py')">
+            <span class="icon">📊</span>
+            <h2>Control Dashboard</h2>
+            <p>Launch the interactive Streamlit application for real-time monitoring and control.</p>
+            <span class="btn" style="background-color: var(--accent)">Requires Python</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="status-bar" style="width: 100%">
+            <div class="status-item">
+                <div class="status-value">Crossformer</div>
+                <div class="status-label">Perception Model</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value">SAC Agent</div>
+                <div class="status-label">Decision Model</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value">Benders DRO</div>
+                <div class="status-label">Optimization</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

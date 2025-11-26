@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Visualization - Crossformer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a192f;
+            color: #8892b0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #canvas {
+            background: #0a192f;
+            cursor: grab;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(23, 42, 69, 0.9);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls h3 {
+            color: #64ffda;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .control-item {
+            margin: 0.8rem 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .control-item label {
+            min-width: 120px;
+            color: #ccd6f6;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: #64ffda;
+        }
+
+        button {
+            background: #64ffda;
+            color: #0a192f;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-top: 1rem;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #52e8c4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(100, 255, 218, 0.4);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(23, 42, 69, 0.9);
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .legend-circle {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="controls">
+        <h3>⚙️ Network Controls</h3>
+        <div class="control-item">
+            <label>Animation Speed:</label>
+            <input type="range" id="speedSlider" min="0.5" max="5" step="0.5" value="2">
+            <span id="speedValue">2x</span>
+        </div>
+        <div class="control-item">
+            <label>Particle Count:</label>
+            <input type="range" id="particleSlider" min="10" max="100" step="10" value="50">
+            <span id="particleValue">50</span>
+        </div>
+        <button onclick="resetAnimation()">🔄 Reset Animation</button>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-circle" style="background: #64ffda;"></div>
+            <span>Input Features</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle" style="background: #a78bfa;"></div>
+            <span>Hidden Layers</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle" style="background: #34d399;"></div>
+            <span>Output (μ, σ²)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle" style="background: #fbbf24; box-shadow: 0 0 10px #fbbf24;"></div>
+            <span>Data Flow</span>
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Network Architecture
+        const layers = [
+            { name: 'INPUT', nodes: ['Lat', 'Lon', 'SOG', 'COG', 'Head', 'MMSI', 'Time'], color: '#64ffda' },
+            { name: 'ENCODER 1', nodes: 6, color: '#a78bfa' },
+            { name: 'ENCODER 2', nodes: 6, color: '#a78bfa' },
+            { name: 'ENCODER 3', nodes: 6, color: '#a78bfa' },
+            { name: 'OUTPUT', nodes: ['μ (Mean)', 'σ² (Var)'], color: '#34d399' }
+        ];
+
+        let neurons = [];
+        let connections = [];
+        let particles = [];
+        let animationSpeed = 2;
+        let maxParticles = 50;
+
+        // Initialize Network
+        function initNetwork() {
+            neurons = [];
+            connections = [];
+
+            const layerSpacing = canvas.width / (layers.length + 1);
+
+            layers.forEach((layer, layerIndex) => {
+                const nodeCount = Array.isArray(layer.nodes) ? layer.nodes.length : layer.nodes;
+                const nodeSpacing = canvas.height / (nodeCount + 1);
+
+                for (let i = 0; i < nodeCount; i++) {
+                    const neuron = {
+                        x: layerSpacing * (layerIndex + 1),
+                        y: nodeSpacing * (i + 1),
+                        radius: 20,
+                        color: layer.color,
+                        label: Array.isArray(layer.nodes) ? layer.nodes[i] : '',
+                        layer: layerIndex,
+                        index: i
+                    };
+                    neurons.push(neuron);
+
+                    // Create connections to next layer
+                    if (layerIndex < layers.length - 1) {
+                        const nextLayerStart = neurons.length;
+                        const nextNodeCount = Array.isArray(layers[layerIndex + 1].nodes)
+                            ? layers[layerIndex + 1].nodes.length
+                            : layers[layerIndex + 1].nodes;
+
+                        // Connect to all neurons in next layer
+                        for (let j = 0; j < nextNodeCount; j++) {
+                            connections.push({
+                                from: neurons.length - 1,
+                                to: nextLayerStart + j,
+                                weight: Math.random()
+                            });
+                        }
+                    }
+                }
+            });
+        }
+
+        // Draw Network
+        function drawNetwork() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw connections
+            connections.forEach(conn => {
+                const from = neurons[conn.from];
+                const to = neurons[conn.to];
+
+                ctx.beginPath();
+                ctx.moveTo(from.x, from.y);
+                ctx.lineTo(to.x, to.y);
+                ctx.strokeStyle = `rgba(136, 146, 176, ${conn.weight * 0.3})`;
+                ctx.lineWidth = conn.weight * 2;
+                ctx.stroke();
+            });
+
+            // Draw neurons
+            neurons.forEach(neuron => {
+                // Glow effect
+                const gradient = ctx.createRadialGradient(neuron.x, neuron.y, 0, neuron.x, neuron.y, neuron.radius * 1.5);
+                gradient.addColorStop(0, neuron.color + '80');
+                gradient.addColorStop(1, neuron.color + '00');
+
+                ctx.beginPath();
+                ctx.arc(neuron.x, neuron.y, neuron.radius * 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                // Neuron circle
+                ctx.beginPath();
+                ctx.arc(neuron.x, neuron.y, neuron.radius, 0, Math.PI * 2);
+                ctx.fillStyle = neuron.color + '40';
+                ctx.fill();
+                ctx.strokeStyle = neuron.color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Label
+                if (neuron.label) {
+                    ctx.fillStyle = '#ccd6f6';
+                    ctx.font = '12px Segoe UI';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(neuron.label, neuron.x, neuron.y + 35);
+                }
+            });
+
+            // Draw layer labels
+            const layerSpacing = canvas.width / (layers.length + 1);
+            layers.forEach((layer, index) => {
+                ctx.fillStyle = '#64ffda';
+                ctx.font = 'bold 14px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillText(layer.name, layerSpacing * (index + 1), 30);
+            });
+        }
+
+        // Particle System
+        function createParticle() {
+            if (particles.length < maxParticles && connections.length > 0) {
+                const conn = connections[Math.floor(Math.random() * connections.length)];
+                particles.push({
+                    connection: conn,
+                    progress: 0,
+                    speed: (Math.random() * 0.5 + 0.5) * animationSpeed / 100
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.progress += p.speed;
+                return p.progress <= 1;
+            });
+
+            particles.forEach(p => {
+                const from = neurons[p.connection.from];
+                const to = neurons[p.connection.to];
+
+                const x = from.x + (to.x - from.x) * p.progress;
+                const y = from.y + (to.y - from.y) * p.progress;
+
+                // Particle glow
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, 8);
+                gradient.addColorStop(0, '#fbbf24');
+                gradient.addColorStop(1, '#fbbf2400');
+
+                ctx.beginPath();
+                ctx.arc(x, y, 8, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                // Particle core
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fill();
+            });
+        }
+
+        // Animation Loop
+        function animate() {
+            drawNetwork();
+            updateParticles();
+
+            if (Math.random() < 0.3) {
+                createParticle();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Controls
+        document.getElementById('speedSlider').addEventListener('input', (e) => {
+            animationSpeed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = animationSpeed + 'x';
+        });
+
+        document.getElementById('particleSlider').addEventListener('input', (e) => {
+            maxParticles = parseInt(e.target.value);
+            document.getElementById('particleValue').textContent = maxParticles;
+        });
+
+        function resetAnimation() {
+            particles = [];
+            initNetwork();
+        }
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initNetwork();
+        });
+
+        // Initialize and start
+        initNetwork();
+        animate();
+    </script>
+</body>
+
+</html>
